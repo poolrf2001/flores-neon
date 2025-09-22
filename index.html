@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ramo de flores neón</title>
+  <style>
+    :root {
+      --sky-top: #86d9ff;
+      --sky-bottom: #49a8ff;
+      --cloud: rgba(255, 255, 255, 0.9);
+      --neon-yellow: #ffea00;
+      --neon-yellow-glow: #fff7a1;
+      --neon-green: #00ff7f;
+      --neon-green-dark: #00cc66;
+      --ribbon: #ffe100;
+      --ribbon-glow: #fff28b;
+      --card: #ffffff;
+      --card-shadow: rgba(0,0,0,0.15);
+      --ink: #222222;
+      --overlay-bg: rgba(0,0,0,0.25);
+      --dedication-bg: #ffe27a; /* amarillo cálido para el modal */
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--ink);
+      /* Cielo */
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 70%);
+      overflow: hidden;
+    }
+
+    /* Nubes suaves y animadas */
+    .clouds { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.05)); }
+    .cloud { position: absolute; background: var(--cloud); border-radius: 100px; opacity: 0.85; animation: float 38s linear infinite, bob 7s ease-in-out infinite alternate; animation-direction: normal, alternate; }
+    .cloud:before, .cloud:after { content: ""; position: absolute; background: var(--cloud); border-radius: 100px; }
+    .cloud.x1 { width: 280px; height: 70px; top: 10%; left: -20%; animation-duration: 65s, 7s; }
+    .cloud.x2 { width: 220px; height: 60px; top: 28%; left: 110%; animation-duration: 55s, 6s; animation-direction: reverse, alternate; }
+    .cloud.x3 { width: 320px; height: 80px; top: 42%; left: -25%; animation-duration: 75s, 8s; }
+    .cloud.x4 { width: 180px; height: 50px; top: 60%; left: 105%; animation-duration: 50s, 5.5s; animation-direction: reverse, alternate; }
+    .cloud:before { width: 60%; height: 120%; left: 10%; top: -40%; }
+    .cloud:after  { width: 40%; height: 90%; right: 8%; top: -25%; }
+    @keyframes float { 0% { transform: translateX(0); } 100% { transform: translateX(150%); } }
+    @keyframes bob { 0% { margin-top: 0px; } 100% { margin-top: 8px; } }
+
+    /* Lienzo del ramo */
+    .stage {
+      position: relative;
+      width: min(1100px, 96vw);
+      height: min(720px, 86vh);
+      margin: 4vh auto 0 auto;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+      background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.15) 100%);
+      overflow: hidden;
+      transition: filter .25s ease;
+    }
+    .blur .stage, .blur .clouds { filter: blur(5px) saturate(1.05); }
+
+    svg { width: 100%; height: 100%; display: block; }
+
+    /* Brillos neón */
+    .glow-yellow { filter: drop-shadow(0 0 10px var(--neon-yellow-glow)) drop-shadow(0 0 18px var(--neon-yellow)); }
+    .glow-green  { filter: drop-shadow(0 0 10px rgba(0,255,127,0.7)) drop-shadow(0 0 18px rgba(0,255,127,0.5)); }
+    .glow-ribbon { filter: drop-shadow(0 0 12px var(--ribbon-glow)) drop-shadow(0 0 22px var(--ribbon)); }
+
+    /* Botón tarjeta — al costado derecho, centrado verticalmente */
+    .card-btn { position: absolute; right: 18px; top: 50%; transform: translateY(-50%) rotate(-2deg); padding: 14px 22px; background: var(--card); border: none; border-radius: 14px; box-shadow: 0 8px 20px var(--card-shadow), inset 0 0 0 2px rgba(0,0,0,0.05); font-weight: 800; letter-spacing: 0.5px; cursor: pointer; transition: transform .15s ease, box-shadow .2s ease; }
+    .card-btn:hover { transform: translateY(-50%) rotate(-1deg) scale(1.03); box-shadow: 0 12px 26px rgba(0,0,0,0.18); }
+    .card-btn:active { transform: translateY(-50%) rotate(0deg) scale(0.98); }
+
+    /* Modal tipo tarjeta rectangular */
+    .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: var(--overlay-bg); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 10; }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+
+    .dedication-card {
+      position: relative;
+      width: min(760px, 94vw);
+      max-height: 90vh;
+      background: var(--dedication-bg);
+      border: 3px solid #ffffff;
+      border-radius: 24px;
+      padding: 36px 28px 40px;
+      color: #5b2b00;
+      display: grid;
+      gap: 12px;
+      place-items: center;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25), 0 0 40px rgba(255, 226, 122, 0.65);
+      overflow: auto;
+    }
+    .dedication-card h2 { margin: 0 0 8px; font-size: clamp(1.9rem, 3.6vw, 2.3rem); }
+    .dedication-card p  { margin: 0; font-size: clamp(1.15rem, 2.4vw, 1.3rem); line-height: 1.55; }
+    .dedication-card .lead { font-weight: 800; }
+
+    .close-btn { position: absolute; right: 10px; top: 8px; border: none; background: rgba(255,255,255,0.92); box-shadow: 0 4px 12px rgba(0,0,0,0.15); border-radius: 10px; padding: 6px 10px; cursor: pointer; font-weight: 800; color: #8a4b00; }
+
+    /* Pie de pasto minimalista */
+    .grass { position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.03) 40%), linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 100%), linear-gradient(180deg, #9fffc9 0%, #5affb6 80%); clip-path: ellipse(120% 60% at 50% 100%); filter: drop-shadow(0 -10px 30px rgba(0,0,0,0.15)); }
+  </style>
+</head>
+<body>
+  <div class="clouds" aria-hidden="true">
+    <div class="cloud x1"></div>
+    <div class="cloud x2"></div>
+    <div class="cloud x3"></div>
+    <div class="cloud x4"></div>
+  </div>
+
+  <div class="stage" role="img" aria-label="Ramo de flores amarillas con listón amarillo sobre un cielo azul con nubes. Tarjeta a la derecha que dice Para ti.">
+    <!-- Botón Tarjeta a la derecha -->
+    <button class="card-btn" id="paraTiBtn" aria-controls="overlay" aria-expanded="false">Para ti 💛</button>
+
+    <!-- SVG del ramo -->
+    <svg viewBox="0 0 1100 720" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <!-- Pétalo -->
+        <radialGradient id="petalGrad" cx="50%" cy="50%" r="60%">
+          <stop offset="0%" stop-color="#fffac8"/>
+          <stop offset="55%" stop-color="#ffe93a"/>
+          <stop offset="100%" stop-color="#ffdd00"/>
+        </radialGradient>
+        <!-- Centro de flor -->
+        <radialGradient id="centerGrad" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#ffe8a8"/>
+          <stop offset="70%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </radialGradient>
+        <!-- Gradientes para el listón -->
+        <linearGradient id="ribbonGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%"  stop-color="#fff082"/>
+          <stop offset="50%" stop-color="#ffe100"/>
+          <stop offset="100%" stop-color="#ffcc00"/>
+        </linearGradient>
+        <radialGradient id="ribbonShine" cx="30%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#fff7b3" stop-opacity="0.9"/>
+          <stop offset="60%" stop-color="#fff28b" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="#fff28b" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Tallos -->
+      <g id="stems" class="glow-green" stroke="var(--neon-green-dark)" stroke-width="8" fill="none" stroke-linecap="round">
+        <path d="M540 620 C 520 520, 480 420, 420 300" />
+        <path d="M560 620 C 580 500, 640 410, 710 310" />
+        <path d="M525 620 C 520 520, 510 420, 500 330" />
+        <path d="M575 620 C 590 520, 600 420, 620 320" />
+        <path d="M600 620 C 600 530, 600 460, 600 360" />
+      </g>
+
+      <!-- Hojas -->
+      <g class="glow-green" fill="var(--neon-green)" stroke="none" opacity="0.95">
+        <path d="M475 440 C 440 430, 420 420, 400 410 C 420 430, 430 450, 440 470 C 455 465, 465 455, 475 440 Z"/>
+        <path d="M470 510 C 500 500, 520 485, 540 470 C 530 490, 520 510, 505 525 C 495 522, 485 517, 470 510 Z"/>
+        <path d="M640 460 C 675 450, 700 440, 720 430 C 705 450, 690 470, 670 485 C 660 482, 650 472, 640 460 Z"/>
+        <path d="M600 520 C 580 515, 565 510, 550 500 C 565 515, 575 535, 585 550 C 593 545, 597 535, 600 520 Z"/>
+        <path d="M520 430 C 495 420, 475 410, 455 400 C 470 420, 485 440, 500 455 C 508 450, 514 440, 520 430 Z"/>
+        <path d="M510 500 C 530 490, 545 480, 560 470 C 550 490, 540 505, 525 520 C 520 515, 515 508, 510 500 Z"/>
+        <path d="M610 420 C 635 410, 655 400, 675 390 C 660 410, 645 430, 630 445 C 625 440, 618 430, 610 420 Z"/>
+        <path d="M585 540 C 565 535, 550 525, 535 515 C 550 530, 560 545, 570 560 C 575 555, 580 548, 585 540 Z"/>
+        <path d="M600 470 C 620 460, 640 450, 660 440 C 650 460, 635 480, 620 495 C 615 490, 610 482, 600 470 Z"/>
+        <path d="M595 410 C 565 405, 545 395, 520 385 C 540 400, 555 420, 570 435 C 580 430, 588 422, 595 410 Z"/>
+      </g>
+
+      <!-- Flores -->
+      <g id="flowers" class="glow-yellow">
+        <g transform="translate(420,280)">
+          <g fill="url(#petalGrad)">
+            <circle r="42" cx="0" cy="-56"/>
+            <circle r="42" cx="48" cy="-28"/>
+            <circle r="42" cx="52" cy="24"/>
+            <circle r="42" cx="0" cy="56"/>
+            <circle r="42" cx="-52" cy="24"/>
+            <circle r="42" cx="-48" cy="-28"/>
+          </g>
+          <circle r="34" fill="url(#centerGrad)"/>
+        </g>
+        <g transform="translate(710,250)">
+          <g fill="url(#petalGrad)">
+            <circle r="40" cx="0" cy="-52"/>
+            <circle r="40" cx="45" cy="-26"/>
+            <circle r="40" cx="48" cy="22"/>
+            <circle r="40" cx="0" cy="52"/>
+            <circle r="40" cx="-48" cy="22"/>
+            <circle r="40" cx="-45" cy="-26"/>
+          </g>
+          <circle r="32" fill="url(#centerGrad)"/>
+        </g>
+        <g transform="translate(600,330)">
+          <g fill="url(#petalGrad)">
+            <circle r="48" cx="0" cy="-62"/>
+            <circle r="48" cx="56" cy="-31"/>
+            <circle r="48" cx="60" cy="28"/>
+            <circle r="48" cx="0" cy="62"/>
+            <circle r="48" cx="-60" cy="28"/>
+            <circle r="48" cx="-56" cy="-31"/>
+          </g>
+          <circle r="38" fill="url(#centerGrad)"/>
+        </g>
+        <g transform="translate(500,320)">
+          <g fill="url(#petalGrad)">
+            <circle r="38" cx="0" cy="-48"/>
+            <circle r="38" cx="44" cy="-22"/>
+            <circle r="38" cx="46" cy="20"/>
+            <circle r="38" cx="0" cy="48"/>
+            <circle r="38" cx="-46" cy="20"/>
+            <circle r="38" cx="-44" cy="-22"/>
+          </g>
+          <circle r="30" fill="url(#centerGrad)"/>
+        </g>
+        <g transform="translate(620,260)">
+          <g fill="url(#petalGrad)">
+            <circle r="36" cx="0" cy="-46"/>
+            <circle r="36" cx="42" cy="-22"/>
+            <circle r="36" cx="44" cy="18"/>
+            <circle r="36" cx="0" cy="46"/>
+            <circle r="36" cx="-44" cy="18"/>
+            <circle r="36" cx="-42" cy="-22"/>
+          </g>
+          <circle r="28" fill="url(#centerGrad)"/>
+        </g>
+      </g>
+
+      <!-- Listón mejorado (nudo y brillos) -->
+      <g id="ribbon" class="glow-ribbon">
+        <!-- banda principal con degradado y borde -->
+        <rect x="500" y="598" width="130" height="32" rx="16" fill="url(#ribbonGrad)" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+        <!-- nudo central -->
+        <ellipse cx="565" cy="614" rx="18" ry="16" fill="url(#ribbonGrad)" stroke="rgba(0,0,0,0.1)" stroke-width="1.5"/>
+        <ellipse cx="565" cy="608" rx="10" ry="8" fill="url(#ribbonShine)" opacity="0.7"/>
+        <!-- lazada izquierda -->
+        <path d="M510 612 C 470 580, 455 575, 448 600 C 455 628, 485 634, 510 622 Z" fill="url(#ribbonGrad)" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+        <!-- lazada derecha -->
+        <path d="M630 612 C 670 580, 685 575, 692 600 C 685 628, 655 634, 630 622 Z" fill="url(#ribbonGrad)" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+        <!-- brillos superiores de la banda -->
+        <path d="M505 602 Q 565 592 630 602 Q 565 606 505 602 Z" fill="url(#ribbonShine)" opacity="0.7"/>
+        <!-- colas del lazo -->
+        <path d="M540 630 L 520 680 L 562 642 Z" fill="#ffdb00" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+        <path d="M590 630 L 610 680 L 568 642 Z" fill="#ffdb00" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+      </g>
+
+      <!-- Base de tierra -->
+      <ellipse cx="560" cy="680" rx="420" ry="60" fill="rgba(0,0,0,0.06)" />
+    </svg>
+
+    <div class="grass" aria-hidden="true"></div>
+  </div>
+
+  <!-- Modal rectangular con dedicatoria -->
+  <div class="overlay" id="overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Dedicatoria para ti">
+    <div class="dedication-card" role="document">
+      <button class="close-btn" id="closeModal" aria-label="Cerrar">×</button>
+      <h2>Para ti 💛</h2>
+      <p class="lead">Con todo mi cariño: que hoy te acompañen la calma, la alegría y muchas razones para sonreír.</p>
+      <p>Gracias por tu luz y por estar aquí mi Bubita Bonita❤️. Este pequeño detalle es para recordarte lo valiosa que eres. Que cada paso te acerque a tus sueños y que tengas un día bonito, de esos que se guardan en el corazón. 🌼✨</p>
+    </div>
+  </div>
+
+  <script>
+    // Aseguramos que el DOM esté listo antes de referenciar elementos
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('paraTiBtn');
+      const overlay = document.getElementById('overlay');
+      const closeBtn = document.getElementById('closeModal');
+      const ribbon = document.getElementById('ribbon');
+
+      function openModal() {
+        document.body.classList.add('blur');
+        overlay.classList.add('show');
+        overlay.setAttribute('aria-hidden', 'false');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+        if (ribbon && ribbon.animate) {
+          ribbon.animate([
+            { transform: 'translateY(0px)' },
+            { transform: 'translateY(-3px)' },
+            { transform: 'translateY(0px)' }
+          ], { duration: 280, easing: 'ease-out' });
+        }
+        if (closeBtn && typeof closeBtn.focus === 'function') {
+          setTimeout(() => closeBtn.focus(), 0);
+        }
+      }
+
+      function closeModal() {
+        document.body.classList.remove('blur');
+        overlay.classList.remove('show');
+        overlay.setAttribute('aria-hidden', 'true');
+        if (btn) {
+          btn.setAttribute('aria-expanded', 'false');
+          if (typeof btn.focus === 'function') btn.focus();
+        }
+      }
+
+      if (btn) btn.addEventListener('click', openModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      if (overlay) {
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal();
+      });
+
+      // ==== Pruebas básicas (opt-in con ?test=1) ====
+      (function selfTests(){
+        const enable = window.location.search.includes('test=1') || localStorage.getItem('runHeartTests') === '1';
+        if (!enable) return;
+        const results = [];
+        const assert = (cond, msg) => { results.push({ ok: !!cond, msg }); if (!cond) console.error('Test FAIL:', msg); else console.log('Test OK:', msg); };
+
+        // Test 1: Elementos existen
+        assert(!!btn, '#paraTiBtn existe');
+        assert(!!overlay, '#overlay existe');
+        assert(!!closeBtn, '#closeModal existe');
+        assert(!!document.querySelector('.dedication-card'), '.dedication-card existe');
+
+        // Test 2: Abrir modal cambia clases/atributos y foco
+        if (btn) btn.click();
+        setTimeout(() => {
+          assert(overlay.classList.contains('show'), 'overlay entra en estado visible');
+          assert(overlay.getAttribute('aria-hidden') === 'false', 'overlay aria-hidden=false');
+          assert(btn.getAttribute('aria-expanded') === 'true', 'btn aria-expanded=true');
+          assert(document.body.classList.contains('blur'), 'body recibe clase blur');
+          const textLen = (document.querySelector('.dedication-card')?.innerText || '').trim().length;
+          assert(textLen > 20, 'dedicatoria no está vacía');
+
+          // Test 3: Cerrar con ESC
+          const esc = new KeyboardEvent('keydown', { key: 'Escape' });
+          document.dispatchEvent(esc);
+          setTimeout(() => {
+            assert(!overlay.classList.contains('show'), 'overlay se oculta con ESC');
+            assert(overlay.getAttribute('aria-hidden') === 'true', 'overlay aria-hidden=true');
+            assert(btn.getAttribute('aria-expanded') === 'false', 'btn aria-expanded=false');
+
+            // Test 4: Cerrar haciendo clic fuera (click en overlay)
+            if (btn) btn.click();
+            setTimeout(() => {
+              assert(overlay.classList.contains('show'), 'overlay visible otra vez');
+              overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              setTimeout(() => {
+                assert(!overlay.classList.contains('show'), 'overlay se cierra al hacer clic fuera');
+                console.log('Resultados de pruebas:', results);
+              }, 80);
+            }, 60);
+          }, 80);
+        }, 60);
+      })();
+    });
+  </script>
+</body>
+</html>
